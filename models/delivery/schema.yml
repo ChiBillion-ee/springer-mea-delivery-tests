@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: stg_mea__agreements
+    description: >
+      Cleaned MEA agreement records. Blank-unit rows are excluded.
+      Used as the trusted input for downstream delivery reconciliation.
+
+    columns:
+      - name: unit
+        description: "Distribution unit."
+
+      - name: reporting_month
+        description: "Reporting month normalised to the first day of the month."
+
+      - name: data_item
+        description: "Agreement metric or data item."
+
+      - name: owner
+        description: "Standardised agreement owner."
+
+      - name: monthly_target
+        description: "Original target value as cleaned text."
+
+      - name: monthly_target_value
+        description: "Numeric representation of the monthly target."
+        data_tests:
+          - dbt_expectations.expect_column_values_to_not_be_null:
+              arguments:
+                row_condition: >
+                  monthly_target IS NOT NULL
+                  AND trimBoth(monthly_target) != ''
+
+      - name: agreement_status
+        description: "Lowercase agreement status."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['draft', 'agreed', 'superseded']
+              config:
+                severity: warn
+
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - unit
+              - reporting_month
+              - data_item
